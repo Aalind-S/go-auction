@@ -1,6 +1,7 @@
 package auction
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/Aalind-S/go-auction/internal/common"
@@ -139,8 +140,8 @@ func (h *Handler) JoinAuction(c *gin.Context) {
 	}
 
 	err = h.service.JoinAuction(&req)
-	if err == gorm.ErrDuplicatedKey {
-		c.JSON(400, gin.H{"error": "Already joined this auction"})
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		c.JSON(400, gin.H{"error": ErrUserAlreadyJoinedAuction})
 		return
 	}
 	if err != nil {

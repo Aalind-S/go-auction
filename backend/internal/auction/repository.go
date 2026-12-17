@@ -2,6 +2,7 @@ package auction
 
 import (
 	"errors"
+	"time"
 
 	uuid "github.com/google/uuid"
 	"gorm.io/gorm"
@@ -30,6 +31,7 @@ func (r *GormRepository) CreateAuction(auction *Auction) error {
 }
 
 func (r *GormRepository) SearchAuctions(searchAuctionRequest SearchAuctionRequest) ([]Auction, error) {
+	r.updateStatuses()
 	auctions := []Auction{}
 	query := r.db.
 		Model(&Auction{}).
@@ -67,6 +69,7 @@ func (r *GormRepository) SearchAuctions(searchAuctionRequest SearchAuctionReques
 }
 
 func (r *GormRepository) GetAuctionByID(auctionId uuid.UUID) (*Auction, error) {
+	r.updateStatuses()
 	auction := &Auction{}
 	err := r.db.
 		Preload("Seller", func(db *gorm.DB) *gorm.DB {
@@ -147,4 +150,17 @@ func (r *GormRepository) LeaveAuction(auctionID uuid.UUID, userID uuid.UUID) err
 	}
 
 	return nil
+}
+
+func (r *GormRepository) updateStatuses() {
+	now := time.Now()
+	// Update NOT STARTED -> ACTIVE
+	r.db.Model(&Auction{}).
+		Where("status = ? AND starts_at <= ? AND ends_at > ?", AuctionStatusNotStarted, now, now).
+		Update("status", AuctionStatusActive)
+
+	// Update NOT STARTED or ACTIVE -> ENDED
+	r.db.Model(&Auction{}).
+		Where("status IN ? AND ends_at <= ?", []AuctionStatus{AuctionStatusNotStarted, AuctionStatusActive}, now).
+		Update("status", AuctionStatusEnded)
 }

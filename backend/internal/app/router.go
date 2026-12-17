@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/Aalind-S/go-auction/internal/auction"
 	"github.com/Aalind-S/go-auction/internal/auth"
+	"github.com/Aalind-S/go-auction/internal/bid"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -44,6 +45,13 @@ func registerAuctionRoutes(api *gin.RouterGroup, db *gorm.DB) {
 	auctionHandler := auction.NewHandler(auctionService)
 
 	auction.RegisterAuctionRoutes(protected, auctionHandler)
+
+	bidRepository := bid.NewGormRepository(db)
+	bidService := bid.NewBidService(bidRepository)
+	bidHandler := bid.NewHandler(bidService)
+
+	protected.POST("/auction/:id/bid", bidHandler.PlaceBid)
+	protected.GET("/auction/:id/bids", bidHandler.GetBidsByAuctionID)
 }
 
 func registerFrontendRoutes(router *gin.Engine) {
